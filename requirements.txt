@@ -3,3 +3,5 @@ numpy>=1.26,<3
 sounddevice>=0.5,<0.6
 Pillow>=11,<14
 playwright>=1.51,<2
+kokoro-onnx==0.6.1
+lingua-language-detector==2.2.0

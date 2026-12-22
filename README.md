@@ -2,7 +2,7 @@
 
 **A lightweight, voice-first AI assistant for Windows.** Say "Hey Alpha, play some riddim on YouTube", hold F5 to ask a question, or type a command. Alpha handles common controls on your PC and uses a signed-in Codex CLI for conversation, research and screenshot guidance.
 
-**0.3.0 preview** · Windows x64 · English · [MITNC-1.0 source-available](LICENSE)
+**0.3.4 preview** · Windows x64 · English and French · [MITNC-1.0 source-available](LICENSE)
 
 ## Quick start
 
@@ -13,6 +13,10 @@
 
 Try **"Hey Alpha, volume up"** first. This tests the microphone and command routing without a cloud request. For a text-only check, type **Open calculator**. Minimize Alpha to leave it running. Close the window to quit. It does not register itself at Windows startup.
 
+## English and French
+
+Speak either language after "Hey Alpha" or hold F5. Try "Baisse le volume", "Mets du riddim sur YouTube", "Mets la qualité en 144p", "Regarde mon écran" or "Quel temps fait-il à Paris ?". Follow-ups work in both languages. The interface and status messages remain English. Use multilingual Whisper base. Setup downloads Kokoro voice files for local French speech. English replies use Windows speech synthesis.
+
 ## Using Alpha
 
 | Say or type | What happens |
@@ -22,14 +26,17 @@ Try **"Hey Alpha, volume up"** first. This tests the microphone and command rout
 | Next track / previous track | Sends the corresponding media key |
 | Open Chrome / open YouTube | Opens a Chrome window or tab |
 | Play some riddim on YouTube | Searches YouTube and tries the first video, falling back to results |
-| Can you change it? | Sends next track within ten minutes of opening a video through Alpha |
+| Lower the quality of the video to 144 / set video quality to 720p | Selects an available resolution in the Alpha YouTube tab and checks the result |
+| Can you change it? | Loads the next distinct result in the same Alpha music tab within ten minutes of playback |
 | Can you please close the browser? | Requests a normal close of one visible Chrome window, including its tabs |
 | Open Notepad / open Settings / open File Explorer | Launches the named Windows app |
 | Find the current Python release and give me the source | Asks the chat model with live search available |
 | Read example.com and summarize it | Reads a public HTTPS homepage in a separate headless browser and sends a text snapshot to chat |
 | Look at my screen and tell me where to click | Sends one primary-display screenshot for guidance |
 
-**Hands-free.** Speak the wake phrase and command together, or say "Hey Alpha" alone and start a command within seven seconds. When an answer ends in a question mark, Alpha opens a 12-second window for one reply without a wake phrase. Another question opens another window.
+**Hands-free.** Speak the wake phrase and command together, or say "Hey Alpha" alone and start a command within seven seconds. When an answer contains a question or a recognized request for clarification, Alpha opens a 12-second window for one reply without a wake phrase. Another question opens another window.
+
+**YouTube.** Music plays in a separate temporary Playwright Chromium session with [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) enabled. Run Setup.cmd again when upgrading. Setup downloads Chromium and a checksum-verified extension build. Filtering cannot guarantee ad-free playback. It does not inherit your signed-in profile. "Play another music", "change it" and "next track" advance through the results. "Previous track" goes back. A new search replaces the current queue. Outside this context, next/previous track use Windows media keys.
 
 **Push to talk.** Hold F5 while speaking and release to submit. F5 interrupts spoken replies and can also reach the active app. Pause mic stops microphone capture. Mute replies keeps text answers. Clear chat clears the visible log and queues a conversation reset.
 
@@ -64,7 +71,7 @@ $env:ALPHA_WHISPER = "tiny.en"
 - Unmatched commands and follow-ups go to Codex. Account usage limits, provider policies and local CLI settings apply. The app-server inherits local Codex configuration. Review enabled integrations before use. Clear chat does not erase provider records.
 - "Look at my screen", "check my screen" and "screen help" trigger a screenshot. Hide sensitive material first. Alpha writes a temporary PNG for the CLI request. It does not stream video or click on your behalf.
 - YouTube receives search terms. Chrome may record history. Page reading uses a separate browser session. Use trusted public domains only. Redirects, dynamic pages, logins and autoplay restrictions can prevent results.
-- Pause and resume use the same toggle. A different player may receive the command. Only one AI or music lookup runs at once. Recognition is English-only and voice clips are limited to about 24 seconds.
+- Pause and resume use the same toggle. A different player may receive the command. Only one AI or music lookup runs at once. Recognition switches between English and French. Short phrases can be ambiguous. Voice clips are limited to about 24 seconds.
 
 ## Troubleshooting
 
