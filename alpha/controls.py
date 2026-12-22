@@ -3,7 +3,7 @@ from ctypes import wintypes as w
 from pathlib import Path
 
 
-def close_window(exe="chrome.exe", only_pid=None):
+def close_windows_window(exe="chrome.exe", only_pid=None):
     u, k = c.windll.user32, c.windll.kernel32
     k.OpenProcess.restype = w.HANDLE
     found = []
@@ -38,3 +38,10 @@ def close_window(exe="chrome.exe", only_pid=None):
     if not u.PostMessageW(found[0], 16, 0, 0):
         return "Windows declined the close request."
     return "Requested close of one " + exe + " window."
+
+
+def close_window():
+    """Compatibility entry point, using the active desktop backend."""
+    from .platforms import get_backend
+
+    return get_backend().close_window()

@@ -27,7 +27,7 @@ def browse(domain):
             route.abort()
 
     with sync_playwright() as driver:
-        browser = driver.chromium.launch(headless=True, executable_path=CHROME)
+        browser = driver.chromium.launch(headless=True, **({"executable_path": CHROME} if CHROME else {}))
         try:
             page = browser.new_page(
                 accept_downloads=False,

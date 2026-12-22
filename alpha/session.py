@@ -6,44 +6,67 @@ import threading
 import time
 
 from . import __version__
-from .config import CHAT
+from .config import CHAT, codex_executable, process_options
 
 
 class Session:
     def __init__(self):
         self.p = None
+        self.work = None
+        self.lock = threading.RLock()
 
     def close(self):
-        if self.p:
-            self.p.stdin.close()
-            self.p = None
+        with self.lock:
+            p, self.p = self.p, None
+            if p:
+                try:
+                    p.stdin.close()
+                except OSError:
+                    pass
+                try:
+                    p.wait(timeout=1)
+                except sp.TimeoutExpired:
+                    p.terminate()
+                    try:
+                        p.wait(timeout=1)
+                    except sp.TimeoutExpired:
+                        p.kill()
+                        p.wait()
+            if self.work:
+                self.work.cleanup()
+                self.work = None
 
     def start(self):
-        self.close()
-        self.box = queue.Queue()
-        self.work = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        cfg = [
-            "features.shell_tool=false",
-            'web_search="live"',
-            "mcp_servers.playwright.enabled=false",
-        ]
-        self.p = sp.Popen(
-            ["codex.exe", "app-server"] + [a for c in cfg for a in ("-c", c)],
-            cwd=self.work.name,
-            stdout=sp.PIPE,
-            stdin=sp.PIPE,
-            stderr=sp.DEVNULL,
-            creationflags=sp.CREATE_NO_WINDOW,
-        )
+        with self.lock:
+            self.close()
+            self.box = queue.Queue()
+            self.work = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+            cfg = [
+                "features.shell_tool=false",
+                'web_search="live"',
+                "mcp_servers.playwright.enabled=false",
+            ]
+            self.p = sp.Popen(
+                [codex_executable(), "app-server"] + [a for c in cfg for a in ("-c", c)],
+                cwd=self.work.name,
+                stdout=sp.PIPE,
+                stdin=sp.PIPE,
+                stderr=sp.DEVNULL,
+                **process_options(),
+            )
 
         def read(p, q):
             try:
                 for line in p.stdout:
                     q.put(json.loads(line))
             finally:
+                p.stdout.close()
                 q.put(None)
 
-        threading.Thread(target=read, args=(self.p, self.box), daemon=True).start()
+        with self.lock:
+            if self.p is None:
+                raise RuntimeError("Codex session closed")
+            threading.Thread(target=read, args=(self.p, self.box), daemon=True).start()
         self.deadline = time.monotonic() + 20
         self.call(
             "initialize",
@@ -80,8 +103,11 @@ class Session:
         d = dict(method=method, params=params)
         if i:
             d["id"] = i
-        self.p.stdin.write(json.dumps(d).encode() + b"\n")
-        self.p.stdin.flush()
+        with self.lock:
+            if self.p is None:
+                raise RuntimeError("Codex session closed")
+            self.p.stdin.write(json.dumps(d).encode() + b"\n")
+            self.p.stdin.flush()
         if i:
             while True:
                 m = self.get()

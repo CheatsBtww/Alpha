@@ -66,6 +66,32 @@ class Player:
             return "No Alpha YouTube tab is open. Ask me to play music first."
         return self.select(self.index + direction)
 
+    def close(self):
+        try:
+            if self.browser and self.browser.is_connected():
+                self.context.close()
+        finally:
+            if self.driver:
+                self.driver.stop()
+            self.driver = self.browser = self.page = None
+
+    def media_action(self, action):
+        """Control this session only, or return None for an unrelated player."""
+        if (not self.page or self.page.is_closed()
+                or urlsplit(self.page.url).hostname != "www.youtube.com"
+                or self.index < 0):
+            return None
+        if action in ("next track", "previous track"):
+            return self.skip(1 if action == "next track" else -1)
+        if action not in ("pause", "resume"):
+            return None
+        video = self.page.locator("#movie_player video").first
+        if not video.count():
+            return "Alpha YouTube video is not ready."
+        video.evaluate("(v, action) => action === 'pause' ? v.pause() : v.play()", action)
+        paused = video.evaluate("v => v.paused")
+        return ("YouTube paused." if paused else "YouTube playing.") if paused == (action == "pause") else "Could not verify YouTube playback state."
+
     def quality(self, height):
         import re
         from playwright.sync_api import TimeoutError
@@ -139,7 +165,7 @@ class Player:
 
 def music_context(driver, *, test=False):
     if not (EXTENSION / "manifest.json").is_file():
-        raise RuntimeError("Run Setup.cmd to install uBlock Origin Lite.")
+        raise RuntimeError("Run Setup.cmd (Windows) or bash setup_mac.sh (macOS) to install uBlock Origin Lite.")
     context = driver.chromium.launch_persistent_context(
         "",
         channel="chromium",
